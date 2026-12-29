@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f17" />
+  <title>Phone Web App</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="phone-shell">
+    <!-- Permissions & Security Banner -->
+    <div id="permissionBanner" class="permission-banner hidden" role="region" aria-label="Permissions">
+      <div class="permission-text">
+        <strong id="permissionTitle">Enable Mic &amp; Notifications</strong>
+        <span id="permissionDesc">Allow microphone for voice calls and notifications for background ringing.</span>
+      </div>
+      <div class="permission-actions">
+        <button id="btnEnableMic" class="btn-chip" type="button">Allow Mic</button>
+        <button id="btnEnableNotif" class="btn-chip" type="button">Allow Alerts</button>
+        <button id="btnDismissBanner" class="btn-chip btn-chip-ghost" type="button" aria-label="Dismiss">&times;</button>
+      </div>
+    </div>
+
+    <!-- Global Toast / Error Notification -->
+    <div id="toast" class="toast hidden" role="alert" aria-live="assertive"></div>
+
+    <!-- Auth View -->
+    <section id="authView" class="view">
+      <div class="brand-header">
+        <div class="brand-icon" aria-hidden="true">&#128222;</div>
+        <h1>WebPhone</h1>
+        <p class="subtitle">Real-time voice calling with an 8-digit number</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true">Log In</button>
+        <button id="tabSignup" class="auth-tab" type="button" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="phoneInput">8-Digit Phone Number</label>
+          <input
+            id="phoneInput"
+            name="phoneNumber"
+            type="tel"
+            inputmode="numeric"
+            autocomplete="username"
+            maxlength="8"
+            placeholder="e.g. 48291034"
+            required
+          />
+          <small class="hint">Exactly 8 digits (0&ndash;9). Example: 12345678</small>
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <input
+            id="passwordInput"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="6"
+            maxlength="128"
+            placeholder="Minimum 6 characters"
+            required
+          />
+        </div>
+
+        <div id="authError" class="form-error hidden" role="alert"></div>
+
+        <button id="authSubmitBtn" class="btn-primary" type="submit">Log In</button>
+      </form>
+    </section>
+
+    <!-- Dialer View -->
+    <section id="dialerView" class="view hidden">
+      <header class="top-bar">
+        <div class="my-number-box">
+          <span class="my-number-label">My Number:</span>
+          <strong id="myNumberDisplay">--------</strong>
+        </div>
+        <div class="top-bar-right">
+          <span id="connectionBadge" class="status-pill status-offline">Offline</span>
+          <button id="btnLogout" class="btn-small-ghost" type="button">Logout</button>
+        </div>
+      </header>
+
+      <div class="dial-display-wrap">
+        <input
+          id="dialInput"
+          class="dial-display"
+          type="tel"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="Enter 8-digit number"
+          aria-label="Number to dial"
+        />
+      </div>
+
+      <div class="keypad" role="group" aria-label="Telephone Keypad">
+        <button class="key-btn" type="button" data-digit="1"><span>1</span></button>
+        <button class="key-btn" type="button" data-digit="2"><span>2</span><small>ABC</small></button>
+        <button class="key-btn" type="button" data-digit="3"><span>3</span><small>DEF</small></button>
+        <button class="key-btn" type="button" data-digit="4"><span>4</span><small>GHI</small></button>
+        <button class="key-btn" type="button" data-digit="5"><span>5</span><small>JKL</small></button>
+        <button class="key-btn" type="button" data-digit="6"><span>6</span><small>MNO</small></button>
+        <button class="key-btn" type="button" data-digit="7"><span>7</span><small>PQRS</small></button>
+        <button class="key-btn" type="button" data-digit="8"><span>8</span><small>TUV</small></button>
+        <button class="key-btn" type="button" data-digit="9"><span>9</span><small>WXYZ</small></button>
+        <button id="btnClearDial" class="key-btn key-fn" type="button"><span>Clear</span></button>
+        <button class="key-btn" type="button" data-digit="0"><span>0</span></button>
+        <button id="btnBackspace" class="key-btn key-fn" type="button" aria-label="Backspace"><span>&#9003;</span></button>
+      </div>
+
+      <div class="call-action-row">
+        <button id="btnCall" class="btn-call" type="button">
+          <span class="call-icon" aria-hidden="true">&#128222;</span>
+          <span>Call</span>
+        </button>
+      </div>
+
+      <section class="history-section" aria-label="Call History">
+        <div class="history-header">
+          <h2>Call History</h2>
+          <button id="btnClearHistory" class="btn-link" type="button">Clear</button>
+        </div>
+        <ul id="historyList" class="history-list"></ul>
+        <p id="historyEmpty" class="history-empty">No recent calls yet.</p>
+      </section>
+    </section>
+
+    <!-- Active Call Screen (Outgoing / Connecting / Connected) -->
+    <section id="activeCallScreen" class="overlay-screen hidden" aria-live="polite">
+      <div class="call-screen-top">
+        <span id="activeCallBadge" class="status-pill status-ringing">Calling...</span>
+        <div id="activeCallAvatar" class="caller-avatar pulse" aria-hidden="true">&#128100;</div>
+        <h2 id="activeCallNumber" class="call-peer-number">00000000</h2>
+        <p id="activeCallTimer" class="call-timer">00:00</p>
+      </div>
+
+      <div class="volume-box">
+        <label for="volumeSlider">Call Volume: <span id="volumeValue">100%</span></label>
+        <input id="volumeSlider" type="range" min="0" max="100" value="100" />
+        <small class="speaker-note">
+          Speaker / Earpiece routing is managed by your device's system audio and Bluetooth settings.
+        </small>
+      </div>
+
+      <div class="active-call-controls">
+        <button id="btnMuteMic" class="btn-round btn-control" type="button">
+          <span class="btn-round-icon" aria-hidden="true">&#127908;</span>
+          <span id="muteMicLabel">Mute Mic</span>
+        </button>
+        <button id="btnHangUp" class="btn-round btn-hangup" type="button">
+          <span class="btn-round-icon" aria-hidden="true">&#128222;</span>
+          <span>Hang Up</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Incoming Call Modal -->
+    <div id="incomingModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="incomingTitle">
+      <div class="incoming-card">
+        <span class="status-pill status-ringing">Incoming Call</span>
+        <div class="caller-avatar pulse" aria-hidden="true">&#128241;</div>
+        <h2 id="incomingTitle" class="call-peer-number">00000000</h2>
+        <p id="ringtoneAutoplayNote" class="autoplay-note hidden">
+          Browser muted ringtone autoplay. Tap below to interact.
+        </p>
+
+        <div class="incoming-actions">
+          <button id="btnAcceptCall" class="btn-round btn-accept" type="button">
+            <span class="btn-round-icon" aria-hidden="true">&#128222;</span>
+            <span>Accept</span>
+          </button>
+          <button id="btnMuteRingtone" class="btn-round btn-control" type="button">
+            <span class="btn-round-icon" aria-hidden="true">&#128263;</span>
+            <span id="muteRingtoneLabel">Mute Ring</span>
+          </button>
+          <button id="btnDeclineCall" class="btn-round btn-hangup" type="button">
+            <span class="btn-round-icon" aria-hidden="true">&#10006;</span>
+            <span>Decline</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Remote Audio Playback -->
+    <audio id="remoteAudio" autoplay playsinline></audio>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
